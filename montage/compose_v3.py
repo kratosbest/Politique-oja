@@ -242,6 +242,7 @@ def img(name):
     return IMG[name]
 
 def kb(name, p, mode):
+    p = max(0.0, min(1.0, p))
     im = img(name); iw, ih = im.size
     if mode == "fast": z = 1.0 + 0.30 * ease(p)
     elif mode == "out": z = 1.16 - 0.14 * p
@@ -462,7 +463,8 @@ def render_spec(spec, s, t, st, a0, p):
         im = Image.new("RGB", (W, H), BG); y = 1350
         for i, n in enumerate(["01_on_devrait_toutes", "06_seule_50_50", "05_france_toxicite", "02_tellement_soude_19k"]):
             if st >= 14.6 + 0.55 * i:
-                c, mask = CARDS[n]; y -= c.height + 14; im.paste(c, (20, y), mask)
+                c, mask = CARDS[n]; y -= c.height + 14
+                if y >= 0: im.paste(c, (20, y), mask)
     elif kind in ("chart_pop", "chart_fert", "cards"):
         im = Image.new("RGB", (W, H), BG)
         if kind == "cards": im.paste(kb("10_telephones", p, "in").filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * .35)))
@@ -529,7 +531,7 @@ def render_chunk(args):
                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
                           "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
     for i in range(i0, i1): p.stdin.write(draw_frame(i / FPS).tobytes())
-    p.stdin.close(); p.wait(); return path
+    p.stdin.close(); p.wait(); open(path + '.ok', 'w').close(); return path
 
 def build_audio(path):
     """voices (B, A, narration slices) placed on the timeline + sfx + ducked music"""
@@ -575,7 +577,9 @@ if __name__ == "__main__":
     audio = os.path.join(tmp, "audio.m4a"); build_audio(audio)
     N = int(DUR * FPS); K = 8
     jobs = [(N * k // K, N * (k + 1) // K, os.path.join(tmp, f"c{k}.mp4")) for k in range(K)]
-    with Pool(4) as pool: parts = pool.map(render_chunk, jobs)
+    todo = [j for j in jobs if not (os.path.exists(j[2]) and os.path.exists(j[2] + '.ok'))]
+    with Pool(4) as pool: pool.map(render_chunk, todo)
+    parts = [j[2] for j in jobs]
     lst = os.path.join(tmp, "list.txt"); open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
     silent = os.path.join(tmp, "video.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
