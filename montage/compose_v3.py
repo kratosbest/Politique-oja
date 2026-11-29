@@ -94,7 +94,16 @@ HOOK = S("N", "H", 0.0, 23.1,
          (7.1, "whoosh", .7), (9.68, "glitch", .5), (11.3, "whoosh", .7), (17.8, "heartbeat", .9), (20.42, "impact", 1.0),
          (21.74, "glitch", .8)], gap=0.2)
 
-SEGS = [HOOK,
+COLD = S("N", "N", 108.95, 113.9,
+    vis=[(108.95, 109.5, ("img", "12_berceau", "fast", "g")), (109.5, 110.1, ("kling", "foule", "02_foule", "g")),
+         (110.1, 110.6, ("vid", "A", 4.6)), (110.6, 111.1, ("img", "09_homme_seul", "fast", "g")),
+         (111.1, 113.9, ("img", "05_vide", "in", "dark", "g"))],
+    txt=[T(108.95, 111.4, "EST-CE QU'ON EST\nEN TRAIN DE REJOUER\nL'UNIVERS 25…", 800, 92),
+         T(111.44, 113.9, "…SANS LE\nSAVOIR ?", 860, 180, col=RED, st="glitch")],
+    sfx=[(108.95, "glitch", .6), (109.5, "glitch", .5), (110.1, "glitch", .5), (110.6, "glitch", .5),
+         (111.44, "impact", 1.0), (112.9, "heartbeat", .8)], gap=0.3)
+
+SEGS = [COLD, HOOK,
     S("B", "B", 0.0, 10.6,
       vis=[(0, 2.0, ("src",)), (2.0, 7.6, ("img", "01_utopie", "in")), (7.6, 10.6, ("img", "05_vide", "out", "g"))],
       txt=[T(0.15, 2.0, "ILS AVAIENT\nTOUT.", 820, 120), T(2.1, 7.4, "Nourriture · Eau\nAucun prédateur", 560, 62, "ExtraBold", GOLD),
@@ -583,7 +592,7 @@ if __name__ == "__main__":
     lst = os.path.join(tmp, "list.txt"); open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
     silent = os.path.join(tmp, "video.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
-    out = os.path.join(OUT, "univers25_reflexion_v4.mp4")
+    out = os.path.join(OUT, "univers25_reflexion_v5.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out], check=True)
     print("OK", out, DUR)
