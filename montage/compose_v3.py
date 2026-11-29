@@ -551,7 +551,7 @@ def build_audio(path):
     ins, fc, labels = [], [], []
     def add_input(f): ins.extend(["-i", f]); return len(ins) // 2 - 1
     idx = {k: add_input(v) for k, v in SRC.items()}
-    vol = {"A": 1.0, "B": 1.25, "N": 1.0, "H": 1.0}
+    vol = {"A": 1.0, "B": 1.25, "N": 1.0, "H": 1.0, "Q": 1.0}
     for i, s in enumerate(SEGS):
         if s["kind"] not in ("A", "B", "N"): continue
         dl = int(s["t0"] * 1000)
