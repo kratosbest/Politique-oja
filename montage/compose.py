@@ -65,6 +65,35 @@ for i in range(60):
 VIG = vig.filter(ImageFilter.GaussianBlur(40))
 BLACK = Image.new("RGB", (W, H), (0, 0, 0))
 
+# video clips: (name, source, src_start, t0, t1, fade_t0, fade_t1)
+CLIPDIR = os.path.join(OUT, "_clips")
+CLIPS = [
+    ("b_foule", "B", 80.0, 21.8, 24.4, 21.8, 24.4),
+    ("b_beaux", "B", 133.0, 32.5, 35.1, 32.5, 99),
+    ("b_chaos", "B", 103.0, 35.1, 36.8, 0, 99),
+    ("b_nid", "B", 115.0, 36.8, 38.2, 0, 38.2),
+    ("a_evier", "A", 4.4, 46.4, 49.4, 46.4, 99),
+    ("a_courses", "A", 12.1, 49.4, 51.4),
+    ("a_scooter", "A", 20.3, 51.4, 53.2),
+    ("a_boucherie", "A", 23.4, 53.2, 54.7),
+    ("a_cuisine", "A", 28.1, 54.7, 56.8),
+    ("a_plats", "A", 33.8, 56.8, 58.0, 0, 58.0),
+    ("b_beaux2", "B", 132.9, 85.16, 88.3, 85.16, 88.3),
+]
+def prep_clips():
+    srcs = {"A": os.path.join(M, "videos/video_A.mp4"), "B": os.path.join(M, "videos/video_B.mp4")}
+    crops = {"A": ("576:735:0:25", 1080, 300), "B": ("504:690:36:42", 900, 500)}
+    for name, src, ss, t0, t1 in [c[:5] for c in CLIPS]:
+        d = os.path.join(CLIPDIR, name)
+        if os.path.isdir(d) and os.listdir(d): continue
+        os.makedirs(d, exist_ok=True)
+        cr, fw, y = crops[src]
+        fc = (f"[0:v]crop={cr},setsar=1,split[a][b];"
+              f"[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=40:2,eq=brightness=-0.28[bg];"
+              f"[b]scale={fw}:-2[fg];[bg][fg]overlay=(W-w)/2:{y},fps={FPS}")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ss), "-t", str(t1 - t0 + 0.2),
+                        "-i", srcs[src], "-filter_complex", fc, "-q:v", "3", os.path.join(d, "%04d.jpg")], check=True)
+
 # mice dots
 random.seed(25)
 BOX = (110, 520, 970, 1380)
@@ -172,16 +201,16 @@ def chart_fert(d, t, a):
 
 def draw_frame(t):
     im = Image.new("RGB", (W, H), BG)
-    # --- S3 photo background (46.4 – 58.0)
-    if 46.2 <= t <= 58.2:
-        k = min(4, int((t - 46.4) / 2.32)); lt = (t - 46.4) - k * 2.32
-        im.paste(FRAME_BG[k], (0, (H - FRAME_BG[k].height) // 2))
-        f = FRAMES[k]; z = 1.0 + 0.06 * (lt / 2.32)
-        fw = int(960 * z); fh = int(f.height * fw / f.width)
-        fr = f.resize((fw, fh), Image.BILINEAR)
-        a = env(t, 46.4, 58.0, 0.3, 0.3)
-        if a < 1: fr = Image.blend(Image.new("RGB", fr.size, BG), fr, a)
-        im.paste(fr, ((W - fw) // 2, 300 + (1100 - fh) // 2))
+    # --- extraits vidéo
+    for c in CLIPS:
+        name, src, ss, t0, t1 = c[:5]
+        if t0 <= t < t1:
+            k = min(int((t - t0) * FPS), len(os.listdir(os.path.join(CLIPDIR, name))) - 1)
+            fr = Image.open(os.path.join(CLIPDIR, name, f"{k + 1:04d}.jpg")).convert("RGB")
+            a = env(t, c[5], c[6], 0.25, 0.25) if len(c) > 6 else 1
+            im = fr if a >= 1 else Image.blend(im, fr, a)
+            credit = "Source : @filtremedia (TikTok)" if src == "A" else "Illustration : @sabri.manoubi (TikTok)"
+            ImageDraw.Draw(im).text((W - 40, 1805), credit, font=font("Medium", 28), fill=(190, 190, 190), anchor="rm")
     d = ImageDraw.Draw(im)
     # --- S1 hook (0 – 13.3)
     text(d, t, 0.2, 4.7, "1968", 700, 220)
@@ -193,9 +222,9 @@ def draw_frame(t):
     text(d, t, 11.3, 13.2, "PLUS PERSONNE.", 980, 110, col=RED)
     # --- S2 Univers 25 (13.3 – 46.4)
     text(d, t, 13.36, 22.4, "UNIVERS 25", 300, 120, fo=0.4)
-    a = env(t, 15.6, 22.5, 0.4, 0.4)
+    a = env(t, 15.6, 21.8, 0.4, 0.3)
     if a: chart_pop(d, t - 15.6, a)
-    a = env(t, 22.6, 45.6, 0.4, 0.5)
+    a = max(env(t, 24.4, 32.45, 0.4, 0.2), env(t, 38.2, 42.85, 0.3, 0.4))
     if a: colony(d, t - 22.6, a)
     text(d, t, 24.4, 26.1, "LES MÂLES PERDENT LEUR PLACE", 400, 56)
     text(d, t, 26.2, 27.2, "ne se battent plus", 400, 60, "Bold", BLUE)
@@ -212,7 +241,6 @@ def draw_frame(t):
     text(d, t, 48.5, 53.1, "Chine · 2 mères divorcées", 190, 60, "ExtraBold", GOLD)
     text(d, t, 53.16, 56.8, "L'une travaille.\nL'autre tient la maison.", 190, 58, "ExtraBold")
     text(d, t, 56.88, 58.0, "Rien à redire.", 190, 70)
-    if 46.4 <= t <= 58: d.text((W - 40, 1480), "Source : TikTok", font=font("Medium", 30), fill=(170, 170, 170), anchor="rm")
     # --- S4 commentaires (58 – 72.9)
     text(d, t, 58.0, 60.4, "MAIS DANS LES\nCOMMENTAIRES…", 900, 90)
     sched = [(60.56, "01_on_devrait_toutes"), (62.1, "06_seule_50_50"), (64.2, "05_france_toxicite"),
@@ -238,7 +266,7 @@ def draw_frame(t):
     text(d, t, 80.6, 85.1, "PROBLÈME", 800, 120, col=RED)
     text(d, t, 82.04, 85.1, "TOXIQUE", 960, 120, col=RED)
     text(d, t, 83.36, 85.1, "EN OPTION", 1120, 120, col=RED)
-    text(d, t, 85.16, 89.2, "UNIVERS 25 :\nles mâles sans place\nse retirent.", 820, 76, col=BLUE)
+    text(d, t, 85.16, 89.2, "UNIVERS 25 :\nles mâles sans place\nse retirent.", 290, 62, col=BLUE)
     text(d, t, 89.32, 92.1, "Plus de couples.", 720, 76, "ExtraBold")
     text(d, t, 90.12, 92.1, "Plus de familles.", 860, 76, "ExtraBold")
     text(d, t, 90.93, 92.1, "Plus de naissances.", 1000, 76, "ExtraBold", RED)
@@ -273,9 +301,11 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     tmp = os.path.join(OUT, "_chunks"); os.makedirs(tmp, exist_ok=True)
     if len(sys.argv) > 1 and sys.argv[1] == "stills":
+        prep_clips()
         for s in sys.argv[2:]:
             draw_frame(float(s)).save(os.path.join(tmp, f"still_{s}.png"))
         sys.exit()
+    prep_clips()
     N = int(DUR * FPS); K = 8
     jobs = [(N * k // K, N * (k + 1) // K, os.path.join(tmp, f"c{k}.mp4")) for k in range(K)]
     with Pool(4) as pool: parts = pool.map(render_chunk, jobs)
@@ -289,5 +319,5 @@ if __name__ == "__main__":
           "[md][v]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", voice, "-i", music,
                     "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
-                    "-b:a", "192k", "-t", str(DUR), os.path.join(OUT, "univers25_apercu_v1.mp4")], check=True)
-    print("OK", os.path.join(OUT, "univers25_apercu_v1.mp4"))
+                    "-b:a", "192k", "-t", str(DUR), os.path.join(OUT, "univers25_apercu_v2.mp4")], check=True)
+    print("OK", os.path.join(OUT, "univers25_apercu_v2.mp4"))
