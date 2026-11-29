@@ -196,7 +196,7 @@ SEGS = [QUESTION(True),
       txt=[T(28.2, 30.2, "D'OÙ VIENT\nCE MESSAGE ?", 760, 110, col=GOLD),
            T(32.9, 37.6, "LA GÉNÉRATION\nDE NOS PARENTS", 700, 92),
            T(35.4, 37.6, "violence · domination", 930, 60, "Bold", RED)],
-      sfx=[(28.1, "rewind", .6), (35.6, "heartbeat", .7)]),
+      sfx=[(28.1, "whoosh", .6), (35.6, "heartbeat", .7)]),
     S("N", "M", 37.6, 43.4, vis=[(37.6, 43.4, ("img", "14_jeune_femme_blessure", "in", "g"))],
       txt=[T(37.8, 40.6, "DES JEUNES FILLES\nONT GRANDI AVEC ÇA", 700, 84),
            T(40.7, 43.4, "UNE BLESSURE.\nUNE PEUR.", 760, 116, col=GOLD)], sfx=[(40.7, "heartbeat", .8)], gap=0.2),
@@ -586,7 +586,9 @@ def build_audio(path):
     sf = {}
     sl = []
     for j, (tt, name, g) in enumerate(SFX_EVENTS):
-        if name not in sf: sf[name] = add_input(os.path.join(M, "audio/sfx", name + ".mp3"))
+        # « glitch » (grésillement type vieille télé) remplacé par une transition cinéma douce
+        fname = {"glitch": "transition"}.get(name, name)
+        if name not in sf: sf[name] = add_input(os.path.join(M, "audio/sfx", fname + ".mp3"))
         dl = int(max(0, tt) * 1000)
         fc.append(f"[{sf[name]}:a]volume={g * 0.8},aformat=sample_rates=44100:channel_layouts=stereo,adelay={dl}|{dl}[s{j}]")
         sl.append(f"[s{j}]")
