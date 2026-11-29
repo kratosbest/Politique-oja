@@ -6,3 +6,5 @@ media/videos/*.mp4
 __pycache__/
 export/*_HQ.mp4
 export/univers25_reflexion_v7.mp4
+export/_chunks_ep2/
+export/*_HQ.mp4
