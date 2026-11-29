@@ -1,4 +1,6 @@
 export/_chunks/
+export/_chunks_v3/
 export/_clips/
-media/videos/
+export/_v3cache/
+media/videos/*.mp4
 __pycache__/
