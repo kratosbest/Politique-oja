@@ -19,7 +19,7 @@ W, H, FPS = 1080, 1920, 30
 BG = (8, 8, 10); FG = (245, 245, 245); RED = (235, 50, 62); GOLD = (246, 192, 58)
 GREY = (150, 150, 158); BLUE = (120, 160, 220)
 SRC = {"A": os.path.join(M, "videos/video_A.mp4"), "B": os.path.join(M, "videos/video_B.mp4"),
-       "N": os.path.join(M, "audio/narration_v3_A.mp3")}
+       "N": os.path.join(M, "audio/narration_v3_A.mp3"), "H": os.path.join(M, "audio/accroche.mp3")}
 CREDIT = {"A": "Extrait : @filtremedia (TikTok)", "B": "Extrait : @sabri.manoubi (TikTok)"}
 FD = "/usr/share/fonts/opentype/inter/"
 _fc = {}
@@ -44,6 +44,8 @@ def load_words():
     for i, w in enumerate(manual):
         nw.append((w, 84.6 + i * 0.38, 84.6 + i * 0.38 + 0.34))
     out["N"] = sorted(nw, key=lambda x: x[1])
+    d = json.load(open(os.path.join(M, "audio/accroche_mots.json")))
+    out["H"] = [(w["w"].strip(), w["s"], w["e"]) for s in d for w in s["words"]]
     return out
 WORDS = load_words()
 def Wt(src, prefix, after=0.0):
@@ -63,7 +65,36 @@ T = lambda a, b, s, y=760, size=96, w="Black", col=FG, st="pop": (a, b, s, y, si
 
 n_ay = Wt("B", "n'ayant", 91) if any(w[0].lower().startswith("n'ayant") for w in WORDS["B"]) else 93.4
 terr = Wt("B", "territoire", 91)
-SEGS = [
+HOOK = S("N", "H", 0.0, 23.1,
+    vis=[(0.0, 2.9, ("kling", "foule", "02_foule", "dark")), (2.9, 5.0, ("img", "02_foule", "fast", "dark", "g")),
+         (5.0, 7.1, ("img", "10_telephones", "in", "g")),
+         (7.1, 9.68, ("split", ("kling", "foule", "02_foule"), ("black",))),
+         (9.68, 11.3, ("split", ("img", "05_vide", "in"), ("black",))),
+         (11.3, 14.5, ("split", ("img", "05_vide", "in", "dark"), ("vid", "A", 4.4))),
+         (14.5, 17.6, ("split", ("img", "05_vide", "in", "dark"), ("cards_h",))),
+         (17.6, 21.6, ("split", ("img", "05_vide", "out"), ("vid", "A", 25.2))),
+         (21.6, 23.1, ("black",))],
+    txt=[T(0.0, 2.8, "TU CONNAIS\nL'UNIVERS 25 ?", 820, 120, st="glitch"),
+         T(2.98, 4.95, "JE NE VAIS PAS\nTE PARLER DE", 700, 72, "ExtraBold"),
+         T(4.12, 4.95, "SOURIS", 900, 190, col=RED, st="strike"),
+         T(5.12, 7.0, "JE VAIS TE\nPARLER DE", 680, 72, "ExtraBold"),
+         T(6.36, 7.0, "NOUS.", 900, 240, col=GOLD),
+         T(7.24, 11.3, "1968 · UNIVERS 25", 90, 48, "Black", GOLD, "label"),
+         T(7.3, 11.3, "?", 1430, 300, col=(70, 70, 78)),
+         T(8.28, 9.68, "UNE COLONIE\nQUI AVAIT TOUT…", 470, 84),
+         T(9.68, 11.3, "…ET QUI\nS'EST ÉTEINTE.", 470, 96, col=RED),
+         T(11.46, 17.6, "AUJOURD'HUI · NOTRE MONDE", 1010, 48, "Black", GOLD, "label"),
+         T(11.46, 21.6, "1968 · UNIVERS 25", 90, 48, "Black", GOLD, "label"),
+         T(12.42, 14.5, "DEUX MÈRES\nSANS HOMME", 1230, 96),
+         T(17.8, 20.4, "=", 960, 260, col=GOLD),
+         T(20.42, 21.6, "?", 960, 300, col=RED),
+         T(17.8, 21.6, "ET SI C'ÉTAIT LA\nMÊME HISTOIRE", 1250, 76, "Black", FG),
+         T(21.74, 23.1, "RESTE JUSQU'À\nLA FIN.", 860, 130, col=GOLD, st="glitch")],
+    sfx=[(0.0, "impact", .9), (0.0, "glitch", .7), (4.12, "impact", .8), (5.0, "glitch", .5), (6.36, "impact", .9),
+         (7.1, "whoosh", .7), (9.68, "glitch", .5), (11.3, "whoosh", .7), (17.8, "heartbeat", .9), (20.42, "impact", 1.0),
+         (21.74, "glitch", .8)], gap=0.2)
+
+SEGS = [HOOK,
     S("B", "B", 0.0, 10.6,
       vis=[(0, 2.0, ("src",)), (2.0, 7.6, ("img", "01_utopie", "in")), (7.6, 10.6, ("img", "05_vide", "out", "g"))],
       txt=[T(0.15, 2.0, "ILS AVAIENT\nTOUT.", 820, 120), T(2.1, 7.4, "Nourriture · Eau\nAucun prédateur", 560, 62, "ExtraBold", GOLD),
@@ -353,6 +384,13 @@ def draw_text(im, t, tx, s):
     if st == "glitch" and (p < 0.25 or int(t * 12) % 7 == 0):
         for off, c in [(-8, (255, 0, 60)), (8, (0, 230, 255))]:
             d.multiline_text((W // 2 + off, y), txt, font=f, fill=c, anchor="mm", align="center", spacing=10)
+    if st == "label":
+        d.text((W // 2, y), txt, font=font(w, size), fill=colf, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0)); return
+    if st == "strike":
+        d.text((W // 2, y), txt, font=f, fill=colf, anchor="mm", stroke_width=stroke, stroke_fill=(0, 0, 0))
+        lw2 = d.textlength(txt, font=f) * ease((p - 0.15) / 0.3)
+        if lw2 > 0: d.line([(W // 2 - d.textlength(txt, font=f) / 2 - 20, y), (W // 2 - d.textlength(txt, font=f) / 2 - 20 + lw2 + 40, y)], fill=FG, width=18)
+        return
     if st == "vhs":
         d.text((60, y), txt, font=f, fill=colf, anchor="lm", stroke_width=3, stroke_fill=(0, 0, 0)); return
     d.multiline_text((W // 2, y), txt, font=f, fill=colf, anchor="mm", align="center", spacing=10,
@@ -401,6 +439,18 @@ def visual(s, t):
         if a <= st < b + 1e-6: spec, a0, b0 = sp, a, b; break
     if spec is None: spec = ("src",) if s["kind"] in ("A", "B") else ("black",)
     p = (st - a0) / max(0.01, b0 - a0)
+    if spec[0] == "split":
+        top, tm = render_spec(spec[1], s, t, st, a0, p); bot, _ = render_spec(spec[2], s, t, st, a0, p)
+        if "dark" in tm: top = top.point(lambda v: int(v * 0.5))
+        im = Image.new("RGB", (W, H), BG); hh = 950
+        im.paste(top.crop((0, (H - hh) // 2, W, (H - hh) // 2 + hh)), (0, 0))
+        im.paste(bot.crop((0, (H - hh) // 2, W, (H - hh) // 2 + hh)), (0, H - hh))
+        ImageDraw.Draw(im).rectangle([0, hh, W, H - hh], fill=GOLD)
+        return im, (), a0, st
+    im, mods = render_spec(spec, s, t, st, a0, p)
+    return im, mods, a0, st
+
+def render_spec(spec, s, t, st, a0, p):
     kind = spec[0]; im = None
     if kind == "src": im = vframe(s["src"], st) if s["src"] in RANGES else None
     elif kind == "vid": im = vframe(spec[1], spec[2] + (st - a0))
@@ -408,6 +458,11 @@ def visual(s, t):
     elif kind == "kling":
         im = kframe(spec[1], st - a0)
         if im is None: im = kb(spec[2], p, "in")
+    elif kind == "cards_h":
+        im = Image.new("RGB", (W, H), BG); y = 1350
+        for i, n in enumerate(["01_on_devrait_toutes", "06_seule_50_50", "05_france_toxicite", "02_tellement_soude_19k"]):
+            if st >= 14.6 + 0.55 * i:
+                c, mask = CARDS[n]; y -= c.height + 14; im.paste(c, (20, y), mask)
     elif kind in ("chart_pop", "chart_fert", "cards"):
         im = Image.new("RGB", (W, H), BG)
         if kind == "cards": im.paste(kb("10_telephones", p, "in").filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * .35)))
@@ -418,7 +473,8 @@ def visual(s, t):
             im = vframe("B", 101.2 - (t - s["t0"]) / s["dur"] * 9.2) or Image.new("RGB", (W, H), BG)
         else: im = Image.new("RGB", (W, H), BG)
     mods = spec[3:] if kind in ("img", "kling") else ()
-    return im, mods, a0, st
+    if "dark" in mods and s is not None and False: pass
+    return im, mods
 
 def draw_frame(t):
     s = seg_at(t)
@@ -480,7 +536,7 @@ def build_audio(path):
     ins, fc, labels = [], [], []
     def add_input(f): ins.extend(["-i", f]); return len(ins) // 2 - 1
     idx = {k: add_input(v) for k, v in SRC.items()}
-    vol = {"A": 1.0, "B": 1.25, "N": 1.0}
+    vol = {"A": 1.0, "B": 1.25, "N": 1.0, "H": 1.0}
     for i, s in enumerate(SEGS):
         if s["kind"] not in ("A", "B", "N"): continue
         dl = int(s["t0"] * 1000)
@@ -498,7 +554,7 @@ def build_audio(path):
         sl.append(f"[s{j}]")
     mus = add_input(os.path.join(M, "audio/musique_v3.mp3"))
     mdur = 225.0
-    tempo = max(0.85, min(1.0, mdur / DUR))
+    tempo = max(0.8, min(1.0, mdur / DUR))
     fc.append(f"[{mus}:a]atempo={tempo:.4f},volume=0.5,afade=t=out:st={DUR - 3:.2f}:d=3,"
               f"aformat=sample_rates=44100:channel_layouts=stereo[m]")
     fc.append("[m][sc]sidechaincompress=threshold=0.025:ratio=8:attack=15:release=350[md]")
@@ -523,7 +579,7 @@ if __name__ == "__main__":
     lst = os.path.join(tmp, "list.txt"); open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
     silent = os.path.join(tmp, "video.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
-    out = os.path.join(OUT, "univers25_reflexion_v3.mp4")
+    out = os.path.join(OUT, "univers25_reflexion_v4.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out], check=True)
     print("OK", out, DUR)
