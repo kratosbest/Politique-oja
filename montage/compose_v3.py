@@ -20,7 +20,7 @@ BG = (8, 8, 10); FG = (245, 245, 245); RED = (235, 50, 62); GOLD = (246, 192, 58
 GREY = (150, 150, 158); BLUE = (120, 160, 220)
 SRC = {"A": os.path.join(M, "videos/video_A.mp4"), "B": os.path.join(M, "videos/video_B.mp4"),
        "N": os.path.join(M, "audio/narration_v3_A.mp3"), "H": os.path.join(M, "audio/accroche.mp3"),
-       "Q": os.path.join(M, "audio/question.mp3")}
+       "Q": os.path.join(M, "audio/question.mp3"), "M": os.path.join(M, "audio/message_hommes.mp3")}
 CREDIT = {"A": "Extrait : @filtremedia (TikTok)", "B": "Extrait : @sabri.manoubi (TikTok)"}
 FD = "/usr/share/fonts/opentype/inter/"
 _fc = {}
@@ -49,6 +49,8 @@ def load_words():
     out["H"] = [(w["w"].strip(), w["s"], w["e"]) for s in d for w in s["words"]]
     d = json.load(open(os.path.join(M, "audio/question_mots.json")))
     out["Q"] = [(w["w"].strip(), w["s"], w["e"]) for s in d for w in s["words"]]
+    d = json.load(open(os.path.join(M, "audio/message_hommes_mots.json")))
+    out["M"] = [(w["w"].strip(), w["s"], w["e"]) for s in d for w in s["words"]]
     return out
 WORDS = load_words()
 def Wt(src, prefix, after=0.0):
@@ -179,8 +181,29 @@ SEGS = [QUESTION(True),
     S("A", "A", 39.3, 50.95, vis=[(39.3, 50.95, ("vid", "A", 25.0))],
       txt=[T(40.7, 46.0, "« NOTRE VIE A COMMENCÉ\nAPRÈS LE DIVORCE »", 230, 58, "Black", GOLD),
            T(46.3, 50.95, "« FINI LES CONFLITS »", 230, 64, "Black", GOLD)], gap=0.2),
-    S("N", "N", 15.38, 24.5, vis=[(15.38, 24.5, ("cards",))],
-      txt=[T(15.4, 17.6, "DANS LES\nCOMMENTAIRES…", 330, 84)], sfx=[(15.4, "whoosh", .6)], gap=0.2),
+    S("N", "M", 0.0, 7.6, vis=[(0.0, 7.6, ("vid", "A", 28.0))],
+      txt=[T(0.0, 3.7, "S'ENTRAIDER N'EST PAS\nLE PROBLÈME", 160, 64, "Black", GOLD),
+           T(3.8, 7.6, "C'EST MÊME\nADMIRABLE.", 160, 72, "Black", FG)], sfx=[(0.0, "whoosh", .5)], gap=0.2),
+    S("N", "M", 7.9, 19.6, vis=[(7.9, 12.2, ("img", "10_telephones", "in", "g")), (12.2, 19.6, ("cards",))],
+      txt=[T(8.1, 12.2, "LE VRAI SUJET :\nLES COMMENTAIRES", 760, 100, col=GOLD)],
+      sfx=[(8.1, "impact", .6), (12.2, "whoosh", .6)], gap=0.3),
+    S("N", "M", 20.2, 27.9, vis=[(20.2, 27.9, ("black",))],
+      txt=[T(20.3, 23.2, "LE MESSAGE ENVOYÉ\nAUX HOMMES :", 560, 74, "ExtraBold", GREY),
+           T(23.3, 27.9, "PROBLÈME", 800, 140, col=RED), T(24.8, 27.9, "TOXIQUE", 990, 140, col=RED),
+           T(26.3, 27.9, "EN OPTION", 1180, 140, col=RED)],
+      sfx=[(23.3, "impact", .8), (24.8, "impact", .8), (26.3, "impact", 1.0)], gap=0.2),
+    S("N", "M", 28.1, 37.6, vhs=True, vis=[(28.1, 37.6, ("img", "13_foyer_90s", "in"))],
+      txt=[T(28.2, 30.2, "D'OÙ VIENT\nCE MESSAGE ?", 760, 110, col=GOLD),
+           T(32.9, 37.6, "LA GÉNÉRATION\nDE NOS PARENTS", 700, 92),
+           T(35.4, 37.6, "violence · domination", 930, 60, "Bold", RED)],
+      sfx=[(28.1, "rewind", .6), (35.6, "heartbeat", .7)]),
+    S("N", "M", 37.6, 43.4, vis=[(37.6, 43.4, ("img", "14_jeune_femme_blessure", "in", "g"))],
+      txt=[T(37.8, 40.6, "DES JEUNES FILLES\nONT GRANDI AVEC ÇA", 700, 84),
+           T(40.7, 43.4, "UNE BLESSURE.\nUNE PEUR.", 760, 116, col=GOLD)], sfx=[(40.7, "heartbeat", .8)], gap=0.2),
+    S("N", "M", 43.6, 51.1, vis=[(43.6, 47.4, ("img", "10_telephones", "left", "dark", "g")), (47.4, 51.1, ("black",))],
+      txt=[T(43.8, 47.3, "LES RÉSEAUX EN FONT\nUNE VÉRITÉ GÉNÉRALE", 760, 86),
+           T(47.5, 51.1, "QUELQUES HOMMES…", 760, 100), T(49.4, 51.1, "= TOUS LES HOMMES", 960, 110, col=RED, st="glitch")],
+      sfx=[(47.4, "whoosh", .6), (49.4, "glitch", .8), (49.6, "impact", 1.0)], gap=0.4),
     S("N", "N", 25.57, 46.8,
       vis=[(25.57, 30.6, ("img", "10_telephones", "in")), (30.6, 36.6, ("img", "01_utopie", "out", "g")),
            (36.6, 46.8, ("img", "10_telephones", "left", "g"))],
@@ -364,8 +387,8 @@ def chart_fert(im, st):
     d.text((W // 2, 1660), "Sources : BNS Chine 2023 · INSEE 2024", font=font("Regular", 30), fill=GREY, anchor="mm")
 
 def cards(im, st):
-    times = [(Wt("N", key.split()[0], 15.4), n) for key, n in CARD_SCHED]
-    times += [(23.0 + 0.35 * i, n) for i, n in enumerate(CARDS_EXTRA)]
+    times = [(t0, n) for t0, (k, n) in zip([12.4, 14.3, 16.4], CARD_SCHED)]
+    times += [(18.9 + 0.3 * i, n) for i, n in enumerate(CARDS_EXTRA)]
     shown = [(t0, n) for t0, n in times if st >= t0]
     y = 1400
     for idx, (t0, n) in enumerate(reversed(shown)):
@@ -551,7 +574,7 @@ def build_audio(path):
     ins, fc, labels = [], [], []
     def add_input(f): ins.extend(["-i", f]); return len(ins) // 2 - 1
     idx = {k: add_input(v) for k, v in SRC.items()}
-    vol = {"A": 1.0, "B": 1.25, "N": 1.0, "H": 1.0, "Q": 1.0}
+    vol = {"A": 1.0, "B": 1.25, "N": 1.0, "H": 1.0, "Q": 1.0, "M": 1.0}
     for i, s in enumerate(SEGS):
         if s["kind"] not in ("A", "B", "N"): continue
         dl = int(s["t0"] * 1000)
@@ -596,7 +619,7 @@ if __name__ == "__main__":
     lst = os.path.join(tmp, "list.txt"); open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
     silent = os.path.join(tmp, "video.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
-    out = os.path.join(OUT, "univers25_reflexion_v6.mp4")
+    out = os.path.join(OUT, "univers25_reflexion_v7.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out], check=True)
     print("OK", out, DUR)
