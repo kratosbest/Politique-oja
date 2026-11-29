@@ -19,7 +19,8 @@ W, H, FPS = 1080, 1920, 30
 BG = (8, 8, 10); FG = (245, 245, 245); RED = (235, 50, 62); GOLD = (246, 192, 58)
 GREY = (150, 150, 158); BLUE = (120, 160, 220)
 SRC = {"A": os.path.join(M, "videos/video_A.mp4"), "B": os.path.join(M, "videos/video_B.mp4"),
-       "N": os.path.join(M, "audio/narration_v3_A.mp3"), "H": os.path.join(M, "audio/accroche.mp3")}
+       "N": os.path.join(M, "audio/narration_v3_A.mp3"), "H": os.path.join(M, "audio/accroche.mp3"),
+       "Q": os.path.join(M, "audio/question.mp3")}
 CREDIT = {"A": "Extrait : @filtremedia (TikTok)", "B": "Extrait : @sabri.manoubi (TikTok)"}
 FD = "/usr/share/fonts/opentype/inter/"
 _fc = {}
@@ -46,6 +47,8 @@ def load_words():
     out["N"] = sorted(nw, key=lambda x: x[1])
     d = json.load(open(os.path.join(M, "audio/accroche_mots.json")))
     out["H"] = [(w["w"].strip(), w["s"], w["e"]) for s in d for w in s["words"]]
+    d = json.load(open(os.path.join(M, "audio/question_mots.json")))
+    out["Q"] = [(w["w"].strip(), w["s"], w["e"]) for s in d for w in s["words"]]
     return out
 WORDS = load_words()
 def Wt(src, prefix, after=0.0):
@@ -94,16 +97,18 @@ HOOK = S("N", "H", 0.0, 23.1,
          (7.1, "whoosh", .7), (9.68, "glitch", .5), (11.3, "whoosh", .7), (17.8, "heartbeat", .9), (20.42, "impact", 1.0),
          (21.74, "glitch", .8)], gap=0.2)
 
-COLD = S("N", "N", 108.95, 113.9,
-    vis=[(108.95, 109.5, ("img", "12_berceau", "fast", "g")), (109.5, 110.1, ("kling", "foule", "02_foule", "g")),
-         (110.1, 110.6, ("vid", "A", 4.6)), (110.6, 111.1, ("img", "09_homme_seul", "fast", "g")),
-         (111.1, 113.9, ("img", "05_vide", "in", "dark", "g"))],
-    txt=[T(108.95, 111.4, "EST-CE QU'ON EST\nEN TRAIN DE REJOUER\nL'UNIVERS 25…", 800, 92),
-         T(111.44, 113.9, "…SANS LE\nSAVOIR ?", 860, 180, col=RED, st="glitch")],
-    sfx=[(108.95, "glitch", .6), (109.5, "glitch", .5), (110.1, "glitch", .5), (110.6, "glitch", .5),
-         (111.44, "impact", 1.0), (112.9, "heartbeat", .8)], gap=0.3)
+def QUESTION(first):
+    flashes = ([(0.0, 0.9, ("img", "12_berceau", "fast", "g")), (0.9, 1.8, ("kling", "foule", "02_foule", "g")),
+                (1.8, 2.6, ("vid", "A", 4.6)), (2.6, 3.4, ("img", "09_homme_seul", "fast", "g"))] if first else
+               [(0.0, 4.08, ("img", "12_berceau", "in", "dark"))])
+    return S("N", "Q", 0.0, 6.8,
+        vis=flashes + [(3.4 if first else 4.08, 6.8, ("img", "05_vide", "in", "dark", "g"))],
+        txt=[T(0.0, 4.05, "L'HUMANITÉ\nSERAIT-ELLE EN TRAIN\nDE REPRODUIRE\nL'UNIVERS 25…", 780, 90),
+             T(4.08, 6.8, "…SANS LE\nSAVOIR ?", 860, 180, col=RED, st="glitch")],
+        sfx=([(0.0, "glitch", .6), (0.9, "glitch", .5), (1.8, "glitch", .5), (2.6, "glitch", .5)] if first else [(0.0, "heartbeat", .8)])
+            + [(4.08, "impact", 1.0), (5.6, "heartbeat", .7)], gap=0.4)
 
-SEGS = [COLD, HOOK,
+SEGS = [QUESTION(True),
     S("B", "B", 0.0, 10.6,
       vis=[(0, 2.0, ("src",)), (2.0, 7.6, ("img", "01_utopie", "in")), (7.6, 10.6, ("img", "05_vide", "out", "g"))],
       txt=[T(0.15, 2.0, "ILS AVAIENT\nTOUT.", 820, 120), T(2.1, 7.4, "Nourriture · Eau\nAucun prédateur", 560, 62, "ExtraBold", GOLD),
@@ -217,14 +222,13 @@ SEGS = [COLD, HOOK,
     S("B", "B", 107.5, 111.0, vhs=True, vis=[(107.5, 111.0, ("src",))],
       txt=[T(108.6, 111.0, "ABANDONNÉES PAR LES MÂLES\nQUI NE PROTÉGEAIENT\nPLUS LE NID", 760, 80, col=GOLD)],
       sfx=[(110.9, "impact", .8)], gap=0.4),
-    S("N", "N", 88.35, 112.85,
-      vis=[(88.35, 95.5, ("img", "05_vide", "in")), (95.5, 103.3, ("chart_fert",)), (103.3, 112.85, ("img", "12_berceau", "in"))],
+    S("N", "N", 88.35, 107.55,
+      vis=[(88.35, 95.5, ("img", "05_vide", "in")), (95.5, 103.3, ("chart_fert",)), (103.3, 107.55, ("img", "12_berceau", "in"))],
       txt=[T(88.4, 92.6, "QUAND LE MÂLE N'A PLUS EU\nDE RAISON DE PROTÉGER…", 760, 72, "ExtraBold"),
            T(92.8, 93.9, "PAS FAUTE DE\nNOURRITURE.", 760, 100), T(93.9, 95.5, "FAUTE DE\nRÔLE.", 760, 150, col=GOLD),
-           T(103.4, 107.5, "HOMME OU FEMME :\nQUI A GAGNÉ ?", 760, 96),
-           T(107.7, 111.9, "EST-CE QU'ON REJOUE\nL'UNIVERS 25…", 760, 96),
-           T(112.0, 112.85, "…SANS LE\nSAVOIR ?", 980, 140, col=RED)],
-      sfx=[(93.9, "impact", .9), (95.5, "whoosh", .6), (103.3, "whoosh", .5), (112.0, "impact", 1.0)], gap=0.6),
+           T(103.4, 107.5, "HOMME OU FEMME :\nQUI A GAGNÉ ?", 760, 96)],
+      sfx=[(93.9, "impact", .9), (95.5, "whoosh", .6), (103.3, "whoosh", .5)], gap=0.4),
+    QUESTION(False),
     S("N", "N", 114.27, 119.5, vis=[(114.27, 119.5, ("img", "12_berceau", "out", "dark"))],
       txt=[T(114.3, 119.5, "ET TOI,\nT'EN PENSES QUOI ?", 760, 110, col=GOLD),
            T(115.2, 119.5, "Dis-le en commentaire", 1000, 60, "SemiBold")]),
@@ -592,7 +596,7 @@ if __name__ == "__main__":
     lst = os.path.join(tmp, "list.txt"); open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
     silent = os.path.join(tmp, "video.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
-    out = os.path.join(OUT, "univers25_reflexion_v5.mp4")
+    out = os.path.join(OUT, "univers25_reflexion_v6.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out], check=True)
     print("OK", out, DUR)
