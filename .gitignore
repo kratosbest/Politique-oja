@@ -4,3 +4,4 @@ export/_clips/
 export/_v3cache/
 media/videos/*.mp4
 __pycache__/
+export/*_HQ.mp4
