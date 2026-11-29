@@ -503,7 +503,7 @@ def build_audio(path):
               f"aformat=sample_rates=44100:channel_layouts=stereo[m]")
     fc.append("[m][sc]sidechaincompress=threshold=0.025:ratio=8:attack=15:release=350[md]")
     fc.append(f"[voice][md]{''.join(sl)}amix=inputs={2 + len(sl)}:normalize=0:duration=longest,"
-              f"loudnorm=I=-14:TP=-1.5:LRA=11,atrim=0:{DUR:.2f}[a]")
+              f"loudnorm=I=-14:TP=-1.5:LRA=11,apad=whole_dur={DUR:.2f},atrim=0:{DUR:.2f}[a]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-filter_complex", ";".join(fc), "-map", "[a]",
                     "-c:a", "aac", "-b:a", "192k", path], check=True)
 
@@ -525,5 +525,5 @@ if __name__ == "__main__":
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
     out = os.path.join(OUT, "univers25_reflexion_v3.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
-                    "-c", "copy", "-shortest", out], check=True)
+                    "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out], check=True)
     print("OK", out, DUR)
